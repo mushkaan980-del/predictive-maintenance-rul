@@ -3,8 +3,8 @@
 Predicts the remaining useful life (RUL) of turbofan engines from sensor data. The goal is an end-to-end system: a trained model, an API, and a dashboard, with experiments tracked in MLflow.
 
 ## Status
-- Done: exploratory analysis, RUL labels, XGBoost baseline, ablation study, MLflow tracking
-- In progress: sequence models (GRU/LSTM) in PyTorch
+- Done: exploratory analysis, RUL labels, XGBoost baseline, ablation study, MLflow tracking, GRU / LSTM / 1D-CNN comparison
+- In progress: prediction intervals and SHAP explanations
 - Planned: FastAPI service, React dashboard, alerts
 
 ## Dataset
@@ -15,8 +15,9 @@ Current experiments use FD001 (100 training engines, 100 test engines, one opera
 ## Method
 - **Label:** RUL = last cycle of the engine minus the current cycle, capped at 125.
 - **Sensors:** 14 of 21 kept; sensors with standard deviation below 0.01 were dropped as constant.
-- **Features:** rolling mean, standard deviation and slope of each sensor over the last N cycles (backward-looking only, so no future information leaks).
-- **Validation:** 5-fold cross-validation grouped by engine, so no engine appears in both train and validation.
+- **Features (XGBoost):** rolling mean, standard deviation and slope of each sensor over the last 30 cycles (backward-looking only, so no future information leaks).
+- **Sequence models (GRU, LSTM, 1D-CNN):** windows of the last 30 cycles of the 14 sensors, standardised using only the training engines of each fold.
+- **Validation:** 5-fold cross-validation grouped by engine, so no engine appears in both train and validation. Early stopping for the neural models uses 15% of the training engines.
 - **Test evaluation:** the last observed cycle of each test engine, against the true RUL from `RUL_FD001.txt` (also capped at 125).
 - **Metrics:** RMSE and the NASA asymmetric score (late predictions are penalised more). Lower is better for both.
 - Configurations are chosen by cross-validation RMSE, not by test score.
@@ -28,24 +29,38 @@ Current experiments use FD001 (100 training engines, 100 test engines, one opera
 | Median baseline | n/a | n/a | n/a | 49.20 | n/a |
 | XGBoost | 10 | no | 18.95 | 18.55 | 1357 |
 | XGBoost | 20 | yes | 15.52 | 15.57 | 443 |
-| XGBoost | 30 | yes | 13.20 | 13.11 | XX |
+| **XGBoost (final)** | 30 | yes | 13.20 | 13.11 | 257 |
+| GRU | 30 | n/a | 12.96 | 14.03 | 383 |
+| LSTM | 30 | n/a | 13.97 | 14.61 | 368 |
+| 1D-CNN | 30 | n/a | 15.32 | 13.69 | 333 |
 
-Longer windows help when the slope feature is used. Window 30 is the longest that fits every test engine (the shortest has 31 observed cycles).
+Longer windows help when the slope feature is used. XGBoost with rolling features was chosen as the final model: tied with the best neural model on cross-validation (GRU 12.96 vs 13.20, within the fold standard deviation of about 0.6), best on the test set, and much cheaper to train (minutes, versus about an hour on CPU for the GRU and LSTM).
+
+![MLflow run comparison](docs/mlflow_compare.png)
+
+![MLflow run details](docs/mlflow_run_details.png)
 
 ## Project structure
 ```
 predictive-maintenance/
-├── data/raw/          # C-MAPSS files (not tracked)
+├── data/raw/             # C-MAPSS files (not tracked)
+├── docs/                 # screenshots and plots
 ├── ml/
-│   └── common.py      # data loading, features, metrics
+│   ├── common.py         # data loading, features, metrics
+│   ├── sequences.py      # sliding windows for sequence models
+│   ├── models.py         # GRU, LSTM and 1D-CNN models
+│   └── training.py       # training loop with early stopping
 ├── notebooks/
-│   ├── 01_eda.ipynb          # exploration
-│   ├── 02_labels.ipynb       # RUL labels, sensor selection
-│   ├── 03_baseline.ipynb     # XGBoost baseline
-│   ├── 04_ablation.ipynb     # window size and slope study
-│   └── 05_mlflow_xgb.ipynb   # tracked runs
-├── api/               # planned: FastAPI service
-├── client/            # planned: React dashboard
+│   ├── 01_eda.ipynb              # exploration
+│   ├── 02_labels.ipynb           # RUL labels, sensor selection
+│   ├── 03_baseline.ipynb         # XGBoost baseline
+│   ├── 04_ablation.ipynb         # window size and slope study
+│   ├── 05_mlflow_xgb.ipynb       # tracked XGBoost runs
+│   ├── 06_sequences.ipynb        # windows and leakage check
+│   ├── 07_gru.ipynb              # GRU with grouped CV
+│   └── 08_architectures.ipynb    # LSTM and 1D-CNN comparison
+├── api/                  # planned: FastAPI service
+├── client/               # planned: React dashboard
 └── requirements.txt
 ```
 
@@ -64,15 +79,11 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 Then open http://127.0.0.1:5000. Local tracking files (`mlflow.db`, `mlruns/`, `ml/artifacts/`) are not committed.
 
-![MLflow run comparison](docs/mlflow_compare.png)
-
-![MLflow run details](docs/mlflow_run_details.png)
-
 ## Roadmap
 - [x] EDA and RUL labels
 - [x] XGBoost baseline and ablation
 - [x] MLflow tracking
-- [ ] GRU / LSTM / 1D-CNN comparison
+- [x] GRU / LSTM / 1D-CNN comparison
 - [ ] Uncertainty estimates (prediction intervals)
 - [ ] SHAP explanations
 - [ ] FastAPI prediction service
