@@ -63,7 +63,8 @@ predictive-maintenance/
 │   ├── 05_mlflow_xgb.ipynb       # tracked XGBoost runs
 │   ├── 06_sequences.ipynb        # windows and leakage check
 │   ├── 07_gru.ipynb              # GRU with grouped CV
-│   └── 08_architectures.ipynb    # LSTM and 1D-CNN comparison
+│   ├── 08_architectures.ipynb    # LSTM and 1D-CNN comparison
+│   └── 09_uncertainty_shap.ipynb # prediction intervals and SHAP
 ├── api/                  # planned: FastAPI service
 ├── client/               # planned: React dashboard
 └── requirements.txt
