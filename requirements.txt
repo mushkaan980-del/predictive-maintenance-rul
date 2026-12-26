@@ -143,8 +143,10 @@ scipy==1.18.1
 seaborn==0.13.2
 Send2Trash==2.1.0
 setuptools==84.2.1
+shap==0.54.1
 six==1.17.0
 skops==0.16.0
+slicer==0.0.8
 smmap==5.0.3
 soupsieve==3.0.4
 SQLAlchemy==2.1.8
@@ -157,6 +159,7 @@ threadpoolctl==3.7.0
 tinycss2==1.5.1
 torch==2.15.0
 tornado==6.6
+tqdm==4.70.2
 traitlets==5.16.1
 typing-inspection==0.4.5
 typing_extensions==4.16.0

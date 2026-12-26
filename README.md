@@ -40,6 +40,11 @@ Longer windows help when the slope feature is used. XGBoost with rolling feature
 
 ![MLflow run details](docs/mlflow_run_details.png)
 
+## Uncertainty and explanations
+Each prediction comes with an 80% interval (calibrated on out-of-fold errors, binned by predicted RUL) and SHAP-based top factors that say which sensors drove it. On the FD001 test set the intervals cover 79% of engines, with an average width of 27.4 cycles (14.8 cycles for engines predicted within 50 cycles of failure).
+
+![RUL predictions with intervals](docs/rul_intervals.png)
+
 ## Project structure
 ```
 predictive-maintenance/
@@ -84,8 +89,8 @@ Then open http://127.0.0.1:5000. Local tracking files (`mlflow.db`, `mlruns/`, `
 - [x] XGBoost baseline and ablation
 - [x] MLflow tracking
 - [x] GRU / LSTM / 1D-CNN comparison
-- [ ] Uncertainty estimates (prediction intervals)
-- [ ] SHAP explanations
+- [X] Uncertainty estimates (prediction intervals)
+- [X] SHAP explanations
 - [ ] FastAPI prediction service
 - [ ] React dashboard and alerts
 - [ ] Tests, Docker, CI
