@@ -26,14 +26,15 @@ def predict(model, X, batch=1024):
 
 
 def train_gru(X_tr, y_tr, X_va, y_va, hidden=64, lr=1e-3, batch=256,
-              epochs=40, patience=6, seed=SEED, on_epoch=None):
+              epochs=40, patience=6, seed=SEED, on_epoch=None, model_fn=None):
     """Train with Adam and MSE; keep the weights from the best validation epoch.
 
     Targets are divided by CAP so the network works on values between 0 and 1.
     Returns (model, best_epoch, best_val_rmse).
     """
     torch.manual_seed(seed)
-    model = GRUReg(n_features=X_tr.shape[2], hidden=hidden)
+    n_features = X_tr.shape[2]
+    model = model_fn(n_features) if model_fn else GRUReg(n_features=n_features, hidden=hidden) 
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     loss_fn = nn.MSELoss()
     loader = DataLoader(
