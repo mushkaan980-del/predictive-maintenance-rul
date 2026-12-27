@@ -6,6 +6,7 @@ Predicts the remaining useful life (RUL) of turbofan engines from sensor data. T
 - Done: exploratory analysis, RUL labels, XGBoost baseline, ablation study, MLflow tracking, GRU / LSTM / 1D-CNN comparison
 - In progress: prediction intervals and SHAP explanations
 - Planned: FastAPI service, React dashboard, alerts
+- Done: … final model packaged
 
 ## Dataset
 NASA C-MAPSS turbofan engine degradation simulation (FD001-FD004), from the NASA Ames Prognostics Data Repository (Saxena & Goebel), obtained via Kaggle. Place the files in `data/raw/`. The data is not included in this repo.
@@ -45,6 +46,17 @@ Each prediction comes with an 80% interval (calibrated on out-of-fold errors, bi
 
 ![RUL predictions with intervals](docs/rul_intervals.png)
 
+## Final model
+The final model (XGBoost, 30-cycle window with slope features) is stored in `models/` with its interval calibration and a model card (`models/MODEL_CARD.md`). `ml/predictor.py` wraps it:
+
+```python
+from ml.predictor import RULPredictor
+result = RULPredictor().predict(recent_readings_of_one_engine)
+# {'rul': 7.0, 'rul_low': 2.0, 'rul_high': 11.0, 'health_score': 6,
+#  'status': 'critical', 'top_factors': [...]}
+```
+The predictor reproduces the notebook results exactly (test RMSE 13.11, interval coverage 79%).
+
 ## Project structure
 ```
 predictive-maintenance/
@@ -54,7 +66,9 @@ predictive-maintenance/
 │   ├── common.py         # data loading, features, metrics
 │   ├── sequences.py      # sliding windows for sequence models
 │   ├── models.py         # GRU, LSTM and 1D-CNN models
-│   └── training.py       # training loop with early stopping
+│   ├── training.py       # training loop with early stopping
+│    ├── predictor.py
+│    └── export_final.py 
 ├── notebooks/
 │   ├── 01_eda.ipynb              # exploration
 │   ├── 02_labels.ipynb           # RUL labels, sensor selection

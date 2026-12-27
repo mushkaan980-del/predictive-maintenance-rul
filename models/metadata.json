@@ -1,0 +1,37 @@
+{
+  "dataset": "NASA C-MAPSS FD001",
+  "model": "XGBoost regressor, rolling mean/std/slope features",
+  "window": 30,
+  "cap": 125,
+  "sensors": [
+    "s2",
+    "s3",
+    "s4",
+    "s7",
+    "s8",
+    "s9",
+    "s11",
+    "s12",
+    "s13",
+    "s14",
+    "s15",
+    "s17",
+    "s20",
+    "s21"
+  ],
+  "thresholds": {
+    "critical_rul": 15,
+    "warning_rul": 40
+  },
+  "metrics": {
+    "cv_rmse": 13.2,
+    "cv_rmse_std": 0.56,
+    "test_rmse": 13.11,
+    "test_nasa": 257.08,
+    "interval_alpha": 0.2,
+    "interval_test_coverage": 0.79,
+    "interval_mean_width": 27.4
+  },
+  "xgboost_version": "3.4.1",
+  "created": "2026-12-27"
+}
