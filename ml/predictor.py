@@ -31,6 +31,7 @@ class RULPredictor:
         self.model = xgb.XGBRegressor()
         self.model.load_model(models_dir / "xgb_rul_fd001.json")
 
+    # ---------- helpers ----------
     def _interval(self, pred):
         b = int(np.digitize(pred, self.edges))
         lo = float(np.clip(pred + self.low[b], 0, self.cap))
@@ -45,15 +46,44 @@ class RULPredictor:
             return "warning"
         return "healthy"
 
-    def predict(self, readings: pd.DataFrame, top_k=3) -> dict:
-        """readings: recent history of ONE engine, with a 'cycle' column and the sensor columns."""
+    def _prepare(self, readings: pd.DataFrame) -> pd.DataFrame:
         missing = [c for c in ["cycle"] + self.sensors if c not in readings.columns]
         if missing:
             raise ValueError(f"missing columns: {missing}")
+        if len(readings) == 0:
+            raise ValueError("no readings given")
+        return readings.sort_values("cycle").tail(self.window)
 
-        df = readings.sort_values("cycle").tail(self.window).copy()
+    # ---------- feature calculation ----------
+    def _features_reference(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Slow path: the same pandas code used for training. Kept to verify the fast path."""
+        df = df.copy()
         df["unit"] = 1
-        row = add_features(df, self.sensors, self.window, use_slope=True).tail(1)[self.features]
+        return add_features(df, self.sensors, self.window, use_slope=True).tail(1)[self.features]
+
+    def _features_fast(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Fast path: value, mean, std (ddof=1) and slope of the last rows, computed with numpy.
+
+        Edge cases match the training code: with a single row the std and slope are 0.
+        """
+        arr = df[self.sensors].to_numpy(dtype=float)
+        n, k = arr.shape
+        mean = arr.mean(axis=0)
+        if n > 1:
+            std = arr.std(axis=0, ddof=1)
+            t = np.arange(n) - (n - 1) / 2
+            slope = (t[:, None] * (arr - mean)).sum(axis=0) / (t ** 2).sum()
+        else:
+            std = np.zeros(k)
+            slope = np.zeros(k)
+        vec = np.concatenate([arr[-1], mean, std, slope])
+        return pd.DataFrame([vec], columns=self.features)
+
+    # ---------- prediction ----------
+    def predict(self, readings: pd.DataFrame, top_k=3, fast=True) -> dict:
+        """readings: recent history of ONE engine, with a 'cycle' column and the sensor columns."""
+        df = self._prepare(readings)
+        row = self._features_fast(df) if fast else self._features_reference(df)
 
         pred = float(np.clip(self.model.predict(row)[0], 0, self.cap))
         lo, hi = self._interval(pred)

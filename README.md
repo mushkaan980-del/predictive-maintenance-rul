@@ -7,6 +7,7 @@ Predicts the remaining useful life (RUL) of turbofan engines from sensor data. T
 - In progress: prediction intervals and SHAP explanations
 - Planned: FastAPI service, React dashboard, alerts
 - Done: … final model packaged
+- Done: … FastAPI service
 
 ## Dataset
 NASA C-MAPSS turbofan engine degradation simulation (FD001-FD004), from the NASA Ames Prognostics Data Repository (Saxena & Goebel), obtained via Kaggle. Place the files in `data/raw/`. The data is not included in this repo.
@@ -57,6 +58,25 @@ result = RULPredictor().predict(recent_readings_of_one_engine)
 ```
 The predictor reproduces the notebook results exactly (test RMSE 13.11, interval coverage 79%).
 
+## API
+A FastAPI service wraps the final model.
+
+```
+python -m uvicorn api.main:app --reload
+```
+Then open http://127.0.0.1:8000/docs for the interactive documentation.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | service check |
+| GET | `/model-info` | model metadata, required sensors, thresholds, metrics |
+| GET | `/samples/{critical,warning,healthy}` | ready-to-send request bodies from real test engines |
+| POST | `/predict` | recent readings of one engine in; RUL, 80% interval, health score, status and top factors out |
+
+Invalid input (missing sensors, non-numeric values, duplicate cycles, empty list) is rejected with HTTP 422 and a readable message. Prediction takes a few milliseconds per request.
+
+![API documentation](docs/api_docs.png)
+
 ## Project structure
 ```
 predictive-maintenance/
@@ -73,7 +93,8 @@ predictive-maintenance/
 │   ├── models.py         # GRU, LSTM and 1D-CNN models
 │   ├── training.py       # training loop with early stopping
 │   ├── export_final.py   # copies the final model into models/ and writes metadata
-│   └── predictor.py      # RULPredictor: RUL, interval, health score, status, explanation
+│   ├── predictor.py      # RULPredictor: RUL, interval, health score, status, explanation
+│   └── make_samples.py  # writes the sample payloads
 ├── notebooks/
 │   ├── 01_eda.ipynb                # exploration
 │   ├── 02_labels.ipynb             # RUL labels, sensor selection
@@ -85,7 +106,10 @@ predictive-maintenance/
 │   ├── 08_architectures.ipynb      # LSTM and 1D-CNN comparison
 │   ├── 09_uncertainty_shap.ipynb   # prediction intervals and SHAP
 │   └── 10_final_model.ipynb        # verifies the packaged predictor
-├── api/                  # planned: FastAPI service
+├── api/
+│   ├── main.py           # FastAPI service
+│   ├── client_demo.py    # calls the running API with sample engines
+│   └── samples/          # real test-engine request bodies (critical, warning, healthy)
 ├── client/               # planned: React dashboard
 └── requirements.txt
 ```
@@ -116,6 +140,10 @@ result = RULPredictor().predict(recent_readings_of_one_engine)
 ```
 The predictor reproduces the research results (test RMSE 13.11, interval coverage 79%). On the test set, none of the 28 engines with 40 or fewer cycles left was labelled healthy.
 
+![API prediction for a critical engine](docs/api_docs.png)
+
+![API rejecting invalid input with 422](docs/api_422.png)
+
 ## Roadmap
 - [x] EDA and RUL labels
 - [x] XGBoost baseline and ablation
@@ -123,7 +151,7 @@ The predictor reproduces the research results (test RMSE 13.11, interval coverag
 - [x] GRU / LSTM / 1D-CNN comparison
 - [X] Uncertainty estimates (prediction intervals)
 - [X] SHAP explanations
-- [ ] FastAPI prediction service
+- [X] FastAPI prediction service
 - [ ] React dashboard and alerts
 - [ ] Tests, Docker, CI
 - [ ] Harder datasets (FD002-FD004)
