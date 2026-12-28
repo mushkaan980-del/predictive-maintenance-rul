@@ -77,6 +77,11 @@ Invalid input (missing sensors, non-numeric values, duplicate cycles, empty list
 
 ![API documentation](docs/api_docs.png)
 
+## Tests
+```
+python -m pytest tests -v
+```
+
 ## Project structure
 ```
 predictive-maintenance/
