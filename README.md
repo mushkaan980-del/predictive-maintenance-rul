@@ -62,23 +62,29 @@ The predictor reproduces the notebook results exactly (test RMSE 13.11, interval
 predictive-maintenance/
 ├── data/raw/             # C-MAPSS files (not tracked)
 ├── docs/                 # screenshots and plots
+├── models/               # final model, interval calibration, metadata, model card
+│   ├── xgb_rul_fd001.json
+│   ├── interval_calibration.json
+│   ├── metadata.json
+│   └── MODEL_CARD.md
 ├── ml/
 │   ├── common.py         # data loading, features, metrics
 │   ├── sequences.py      # sliding windows for sequence models
 │   ├── models.py         # GRU, LSTM and 1D-CNN models
 │   ├── training.py       # training loop with early stopping
-│    ├── predictor.py
-│    └── export_final.py 
+│   ├── export_final.py   # copies the final model into models/ and writes metadata
+│   └── predictor.py      # RULPredictor: RUL, interval, health score, status, explanation
 ├── notebooks/
-│   ├── 01_eda.ipynb              # exploration
-│   ├── 02_labels.ipynb           # RUL labels, sensor selection
-│   ├── 03_baseline.ipynb         # XGBoost baseline
-│   ├── 04_ablation.ipynb         # window size and slope study
-│   ├── 05_mlflow_xgb.ipynb       # tracked XGBoost runs
-│   ├── 06_sequences.ipynb        # windows and leakage check
-│   ├── 07_gru.ipynb              # GRU with grouped CV
-│   ├── 08_architectures.ipynb    # LSTM and 1D-CNN comparison
-│   └── 09_uncertainty_shap.ipynb # prediction intervals and SHAP
+│   ├── 01_eda.ipynb                # exploration
+│   ├── 02_labels.ipynb             # RUL labels, sensor selection
+│   ├── 03_baseline.ipynb           # XGBoost baseline
+│   ├── 04_ablation.ipynb           # window size and slope study
+│   ├── 05_mlflow_xgb.ipynb         # tracked XGBoost runs
+│   ├── 06_sequences.ipynb          # windows and leakage check
+│   ├── 07_gru.ipynb                # GRU with grouped CV
+│   ├── 08_architectures.ipynb      # LSTM and 1D-CNN comparison
+│   ├── 09_uncertainty_shap.ipynb   # prediction intervals and SHAP
+│   └── 10_final_model.ipynb        # verifies the packaged predictor
 ├── api/                  # planned: FastAPI service
 ├── client/               # planned: React dashboard
 └── requirements.txt
@@ -98,6 +104,17 @@ Runs are logged with MLflow (parameters, metrics, model file, test predictions).
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 Then open http://127.0.0.1:5000. Local tracking files (`mlflow.db`, `mlruns/`, `ml/artifacts/`) are not committed.
+
+## Final model
+The final model (XGBoost, 30-cycle window with slope features) is stored in `models/` with its interval calibration and a model card (`models/MODEL_CARD.md`). `ml/predictor.py` wraps it:
+
+```python
+from ml.predictor import RULPredictor
+result = RULPredictor().predict(recent_readings_of_one_engine)
+# {"rul": 6.6, "rul_low": 1.9, "rul_high": 11.3, "health_score": 5,
+#  "status": "critical", "top_factors": [{"feature": "s3_mean", "effect_cycles": -14.8, ...}, ...]}
+```
+The predictor reproduces the research results (test RMSE 13.11, interval coverage 79%). On the test set, none of the 28 engines with 40 or fewer cycles left was labelled healthy.
 
 ## Roadmap
 - [x] EDA and RUL labels

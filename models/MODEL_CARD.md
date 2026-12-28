@@ -20,3 +20,5 @@
 - Intervals were calibrated on all training cycles and evaluated on only 100 test engines, so the coverage figure is approximate.
 - SHAP explanations show what the model relies on, not physical causes; features from the same sensor share credit.
 - Thresholds for alerts are placeholders and have not been tuned to a real maintenance cost.
+
+**Alert quality (100 test engines, status from the lower end of the interval):** of the 28 engines with 40 or fewer cycles left, none was labelled healthy (13 critical, 15 warning). Of the 72 engines with more than 40 cycles left, 67 were healthy and 5 raised a warning. Small sample; thresholds not tuned.
