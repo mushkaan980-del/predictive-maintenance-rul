@@ -20,4 +20,5 @@ client/dist/
 # Secrets and OS files
 .env
 .DS_Store
-Thumbs.db
+Thumbs.dbnode_modules/
+server/critical.csv
