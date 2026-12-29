@@ -22,3 +22,5 @@ client/dist/
 .DS_Store
 Thumbs.dbnode_modules/
 server/critical.csv
+
+server/*.csv
